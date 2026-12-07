@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["httpx~=0.28.0", "mypy~=1.19.0", "pip-audit~=2.10.0", "pytest~=9.0.0", "ruff~=0.15.0"]
+dev = ["httpx~=0.28.0", "mypy>=1.19,<2.5", "pip-audit~=2.10.0", "pytest~=9.0.0", "ruff~=0.15.0"]
 
 [tool.setuptools.packages.find]
 include = ["peremarshrut*"]
