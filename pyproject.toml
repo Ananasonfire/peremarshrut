@@ -9,7 +9,7 @@ description = "Replayable dispatch and recovery for disrupted urban deliveries"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "alembic~=1.18.0",
+    "alembic>=1.18,<1.21",
     "fastapi~=0.165.0",
     "ortools~=9.15.0",
     "psycopg[binary]~=3.3.0",
