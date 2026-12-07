@@ -1,0 +1,63 @@
+name: peremarshrut
+
+x-application: &application
+  image: peremarshrut:local
+  build: .
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: peremarshrut
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python -m peremarshrut init-env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run python -m peremarshrut init-env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/db-init.sh:/docker-entrypoint-initdb.d/10-app-user.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U postgres -d peremarshrut]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *application
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:?Run init-env}@db/peremarshrut
+    command: [alembic, upgrade, head]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *application
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://dispatch_app:${APP_DB_PASSWORD:?Run init-env}@db/peremarshrut
+      DISPATCHER_TOKEN: ${DISPATCHER_TOKEN:?Run init-env}
+      OBSERVER_TOKEN: ${OBSERVER_TOKEN:?Run init-env}
+      ENABLE_OPENAPI: ${ENABLE_OPENAPI:-0}
+    ports:
+      - 127.0.0.1:${APP_PORT:-8000}:8000
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2).close()"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+  worker:
+    <<: *application
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://dispatch_app:${APP_DB_PASSWORD:?Run init-env}@db/peremarshrut
+    command: [python, -m, peremarshrut, worker]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

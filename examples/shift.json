@@ -1,0 +1,12 @@
+{
+  "name": "Три адреса на двух берегах",
+  "orders": [
+    {"id": "ORD-01", "destination": "east_n", "weight": 32, "earliest": 15, "latest": 55, "service": 5, "priority": 3},
+    {"id": "ORD-02", "destination": "market", "weight": 16, "earliest": 25, "latest": 70, "service": 4},
+    {"id": "ORD-03", "destination": "west_s", "weight": 44, "earliest": 5, "latest": 65, "service": 6}
+  ],
+  "vehicles": [
+    {"id": "V-1", "capacity": 65, "start": 0, "end": 125},
+    {"id": "V-2", "capacity": 90, "start": 20, "end": 125}
+  ]
+}

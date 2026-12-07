@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f2f1e9" />
+    <title>Перемаршрут — диспетчерская доставки</title>
+    <link rel="stylesheet" href="/assets/dashboard.css" />
+    <script type="module" src="/assets/dashboard.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="shell top-inner">
+        <a class="brand" href="/"
+          ><span class="brand-icon" aria-hidden="true">↗</span>Перемаршрут</a
+        >
+        <nav aria-label="Разделы">
+          <a href="#network">Диспетчерская</a><a href="#results">Сравнение</a>
+        </nav>
+        <button id="session" class="button quiet" type="button">Подключиться</button>
+      </div>
+    </header>
+    <main class="shell">
+      <section class="heading" aria-labelledby="page-title">
+        <div>
+          <p class="section-label">Городская доставка</p>
+          <h1 id="page-title">Диспетчерская</h1>
+          <p id="shift-caption">Откройте смену, чтобы управлять доставкой.</p>
+        </div>
+        <div class="actions">
+          <label class="visually-hidden" for="shifts">Выбор смены</label
+          ><select id="shifts" disabled>
+            <option value="">Выбрать смену</option>
+          </select>
+          <button id="upload" class="button" type="button" disabled>Загрузить JSON</button>
+          <input id="file" type="file" accept="application/json,.json" hidden />
+          <button id="demo" class="button strong" type="button" disabled>Создать демосмену</button>
+        </div>
+      </section>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <section class="stats" aria-label="Состояние смены">
+        <div><span>Время смены</span><strong id="clock">—</strong></div>
+        <div><span>Доставлены</span><strong id="delivered">—</strong></div>
+        <div><span>С опозданием</span><strong id="late">—</strong></div>
+        <div><span>Машины на линии</span><strong id="fleet">—</strong></div>
+      </section>
+      <div class="workspace" id="network">
+        <section class="panel network">
+          <div class="panel-heading">
+            <div>
+              <p class="section-label">Оперативная карта</p>
+              <h2>Дорожная сеть</h2>
+            </div>
+            <span id="revision" class="pill">Смена не выбрана</span>
+          </div>
+          <div class="map">
+            <canvas
+              id="map"
+              width="800"
+              height="448"
+              aria-label="Схема дорог и маршрутов машин"
+            ></canvas>
+            <p class="map-empty" id="map-empty">Схема появится после выбора смены.</p>
+          </div>
+          <div class="map-legend">
+            <span><i class="dot road"></i> Дороги</span
+            ><span><i class="dot vehicle"></i> Машины и маршруты</span
+            ><span><i class="dot closed"></i> Перекрытия</span
+            ><span id="map-mode">Действующий план</span>
+          </div>
+        </section>
+        <section class="panel controls">
+          <div class="panel-heading">
+            <div>
+              <p class="section-label">Управление сменой</p>
+              <h2>Маршруты</h2>
+            </div>
+          </div>
+          <div class="control-body">
+            <label for="strategy">Стратегия расчёта</label>
+            <div class="inline">
+              <select id="strategy" disabled>
+                <option value="global">Вся смена</option>
+                <option value="local">Затронутые маршруты</option>
+                <option value="keep">Текущие назначения</option>
+                <option value="optimize">Оптимизатор</option></select
+              ><button id="calculate" type="button" class="button strong" disabled>
+                Рассчитать
+              </button>
+            </div>
+            <label for="proposal">Предложение</label
+            ><select id="proposal" disabled>
+              <option value="">Выбрать версию</option>
+            </select>
+            <p id="proposal-summary" class="muted">Результаты фонового расчёта появятся здесь.</p>
+            <div class="inline">
+              <button id="accept" class="button strong" disabled type="button">Принять</button
+              ><button id="reject" class="button" disabled type="button">Отклонить</button>
+            </div>
+            <hr />
+            <div class="inline">
+              <button id="advance" class="button" disabled type="button">Перевести часы</button
+              ><button id="incident" class="button danger" disabled type="button">
+                Внести сбой
+              </button>
+            </div>
+            <ol id="vehicles" class="vehicles" aria-label="Машины смены"></ol>
+          </div>
+        </section>
+      </div>
+      <div class="workspace bottom" id="results">
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="section-label">Состояние заказов</p>
+              <h2>Изменения назначений и ETA</h2>
+            </div>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Заказ</th>
+                  <th>Сейчас</th>
+                  <th>Предложение</th>
+                  <th>Окно до</th>
+                </tr>
+              </thead>
+              <tbody id="orders">
+                <tr>
+                  <td colspan="4">Смена не выбрана.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading">
+            <div>
+              <p class="section-label">История смены</p>
+              <h2>Журнал событий</h2>
+            </div>
+          </div>
+          <ol class="timeline" id="history">
+            <li class="muted">Здесь будут изменения смены.</li>
+          </ol>
+        </section>
+      </div>
+      <section class="panel compare">
+        <div class="panel-heading">
+          <div>
+            <p class="section-label">Эксперимент</p>
+            <h2>Повтор смены по журналу</h2>
+          </div>
+          <button id="replay" type="button" class="button" disabled>Сравнить стратегии</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Стратегия</th>
+                <th>Вовремя</th>
+                <th>Опоздали</th>
+                <th>Не доставлены</th>
+                <th>Км</th>
+                <th>Переназначения</th>
+                <th>Расчёт, мс</th>
+              </tr>
+            </thead>
+            <tbody id="comparison">
+              <tr>
+                <td colspan="7">Запустите прогон по записанным событиям.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <dialog id="login-dialog">
+      <form id="login-form">
+        <h2>Подключение</h2>
+        <p>Введите токен диспетчера или наблюдателя из локального <code>.env</code>.</p>
+        <label for="token">Токен доступа</label
+        ><input
+          id="token"
+          type="password"
+          required
+          maxlength="256"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <p class="error" id="login-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="button" type="button" data-dismiss>Отмена</button
+          ><button class="button strong" type="submit">Войти</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="clock-dialog">
+      <form id="clock-form">
+        <h2>Перевести часы</h2>
+        <p>Симулятор выполнит доступные участки действующих маршрутов до выбранного времени.</p>
+        <label for="clock-minute">Время симуляции</label
+        ><input id="clock-minute" type="time" min="09:00" max="21:00" required />
+        <div class="dialog-actions">
+          <button class="button" type="button" data-dismiss>Отмена</button
+          ><button class="button strong" type="submit">Применить</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="incident-dialog">
+      <form id="incident-form">
+        <h2>Внести сбой</h2>
+        <label for="kind">Событие</label
+        ><select id="kind">
+          <option value="close_road">Перекрытие дороги</option>
+          <option value="breakdown">Поломка машины</option>
+          <option value="urgent_order">Срочный заказ</option>
+        </select>
+        <label for="event-minute">Время события</label
+        ><input id="event-minute" type="time" min="09:00" max="21:00" required />
+        <div id="target-fields">
+          <label for="target">Объект</label
+          ><select id="target"></select>
+        </div>
+        <div id="order-fields" hidden>
+          <label for="destination">Точка доставки</label
+          ><select id="destination"></select>
+          <div class="inline">
+            <div>
+              <label for="weight">Вес, кг</label
+              ><input id="weight" type="number" min="1" max="2000" value="26" required />
+            </div>
+            <div>
+              <label for="window">Окно, мин</label
+              ><input id="window" type="number" min="1" max="180" value="25" required />
+            </div>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button class="button" type="button" data-dismiss>Отмена</button
+          ><button class="button strong" type="submit">Записать событие</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+.env
+.venv
+.verification
+.git
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+build
+*.egg-info
+dist
+tests
+test-results
+docs
+output
+.playwright-cli
